@@ -39,5 +39,5 @@ networks:
     driver: bridge
     ipam:
       config:
-        - subnet: ${DOCKER_NETWORK_SUBNET:-172.29.240.0/28}
+        - subnet: ${DOCKER_NETWORK_SUBNET:-172.170.0.0/16}
 
