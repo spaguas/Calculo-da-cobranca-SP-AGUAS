@@ -33,7 +33,6 @@ services:
       start_period: 15s
     networks:
       - siscob-net
-
 networks:
   siscob-net:
     driver: bridge
