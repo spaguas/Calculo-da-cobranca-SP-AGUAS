@@ -1,0 +1,33 @@
+services:
+  calculadora-siscob:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sp-aguas/calculadora-siscob:latest
+    container_name: calculadora-siscob
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8501}:8501"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      STREAMLIT_SERVER_PORT: ${STREAMLIT_SERVER_PORT:-8501}
+      STREAMLIT_SERVER_ADDRESS: ${STREAMLIT_SERVER_ADDRESS:-0.0.0.0}
+      STREAMLIT_SERVER_HEADLESS: ${STREAMLIT_SERVER_HEADLESS:-true}
+      STREAMLIT_SERVER_BASE_URL_PATH: ${STREAMLIT_SERVER_BASE_URL_PATH:-/calculadora-siscob}
+      STREAMLIT_SERVER_ENABLE_CORS: ${STREAMLIT_SERVER_ENABLE_CORS:-true}
+      STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION: ${STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION:-true}
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: ${STREAMLIT_BROWSER_GATHER_USAGE_STATS:-false}
+      STREAMLIT_CLIENT_SHOW_ERROR_DETAILS: ${STREAMLIT_CLIENT_SHOW_ERROR_DETAILS:-false}
+      STREAMLIT_CLIENT_TOOLBAR_MODE: ${STREAMLIT_CLIENT_TOOLBAR_MODE:-minimal}
+      SP_AGUAS_LOTE_SISCOB: ${SP_AGUAS_LOTE_SISCOB:-0}
+      SP_AGUAS_COMPARACAO_URBANA: ${SP_AGUAS_COMPARACAO_URBANA:-1}
+      SP_AGUAS_PARCELAS_RURAIS: ${SP_AGUAS_PARCELAS_RURAIS:-1}
+      SP_AGUAS_SOMENTE_RURAL: ${SP_AGUAS_SOMENTE_RURAL:-0}
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:$${STREAMLIT_SERVER_PORT:-8501}$${STREAMLIT_SERVER_BASE_URL_PATH:-/calculadora-siscob}/_stcore/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s

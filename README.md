@@ -12,9 +12,13 @@ Utilizamos a biblioteca streamlit para produzir uma página web acessível ao us
 | `app.py` | Interface em Streamlit: escolha da bacia e do tipo de usuário, cartões de captação e lançamento, guias de preenchimento, resultado e memória de cálculo. |
 | `motor_calculo.py` | Regras de cada bacia (PUBs e coeficientes transcritos dos decretos), fórmulas do Decreto nº 50.667/2006 e formatação de números no padrão brasileiro. Não depende do Streamlit. |
 | `requirements.txt` | Bibliotecas usadas pelo simulador. |
-| `.streamlit/config.toml` | Tema: fonte Montserrat e cores da SP Águas. |
+| `.streamlit/config.toml` | Configurações do servidor Streamlit (subpath `/calculadora-siscob`, segurança e porta) e tema (fonte Montserrat e cores da SP Águas). |
+| `Dockerfile` | Definição da imagem Docker em Python 3.12 (`python:3.12-slim`) com usuário não-root e healthcheck no subpath `/calculadora-siscob`. |
+| `docker-compose.yml` | Orquestração do serviço `calculadora-siscob` com suporte a variáveis de ambiente e verificação de saúde. |
+| `.dockerignore` | Arquivos ignorados no contexto de build da imagem Docker. |
+| `.env.example` | Modelo de variáveis de ambiente do servidor Streamlit e das chaves de funcionalidade do simulador. |
 | `SP-Águas---Colorido.png` | Logotipo do cabeçalho. |
-| `Execução_python_simulador.docx` | Passo a passo para rodar o simulador no VS Code. |
+| `Execução_python_simulador.docx` | Passo a passo para rodar o simulador localmente no VS Code. |
 
 Os textos dos decretos, as transcrições dos anexos, os testes automatizados e os relatórios técnicos ficam no repositório de desenvolvimento e não fazem parte desta publicação.
 
@@ -34,25 +38,95 @@ Os textos dos decretos, as transcrições dos anexos, os testes automatizados e 
 
 **Modo rural:** simula a cobrança pelo uso rural segundo a minuta de decreto em discussão na CT-COB (versão preliminar de 31/08/2026). A cobrança rural ainda não está vigente, e o resultado é um cenário. A simulação parte das premissas do estudo da SP Águas apresentado em 07/10/2026, que o usuário pode alterar no painel "Premissas do cenário rural": PUBs, coeficientes X7, X12 e Y9, fator de consumo da irrigação (88%) e limiar de isenção de 300 m³/dia. O agricultor familiar inscrito no CAF é isento. O resultado mostra em destaque a parcela mensal ("8x – R$ …, maio a dezembro") ao lado do valor total anual: o valor anual dividido em 8 parcelas iguais, como num lote gerado por volta de maio. É uma hipótese da simulação, porque a minuta não fixa parcelamento. A chave "Sazonalidade" abre a outorga mês a mês, e a chave "Comparar com a regra urbana da bacia" mostra quanto o mesmo uso pagaria pelo decreto urbano.
 
-## Chaves de configuração
+## Variáveis de ambiente e chaves de configuração
 
-| Chave | Efeito |
-| :--- | :--- |
-| `SP_AGUAS_LOTE_SISCOB=1` | Mostra a seção "Lote de cobrança mensal (SisCob 2.0)", que divide o valor anual nas faturas do lote, outorga por outorga. Desligada na versão pública. |
-| `SP_AGUAS_COMPARACAO_URBANA=0` | Tira do modo rural a chave de comparação com a regra urbana. |
-| `SP_AGUAS_PARCELAS_RURAIS=0` | Tira do resultado rural as 8 parcelas mensais e deixa só o valor total anual. |
-| `SP_AGUAS_SOMENTE_RURAL=1` | Edição só rural, usada na apresentação à CT-COB: some a escolha do tipo de usuário. Também liga com um arquivo `SOMENTE_RURAL.txt` na pasta do app. |
+O sistema pode ser configurado por variáveis de ambiente (ou arquivo `.env`, copiando `.env.example` para `.env`):
+
+### Variáveis de funcionalidade do simulador
+
+| Variável | Padrão | Efeito |
+| :--- | :--- | :--- |
+| `SP_AGUAS_LOTE_SISCOB` | `0` | Quando `1`, mostra a seção "Lote de cobrança mensal (SisCob 2.0)", que divide o valor anual nas faturas do lote, outorga por outorga. Desligada na versão pública. |
+| `SP_AGUAS_COMPARACAO_URBANA` | `1` | Quando `0`, tira do modo rural a chave de comparação com a regra urbana. |
+| `SP_AGUAS_PARCELAS_RURAIS` | `1` | Quando `0`, tira do resultado rural as 8 parcelas mensais e deixa só o valor total anual. |
+| `SP_AGUAS_SOMENTE_RURAL` | `0` | Quando `1`, ativa a edição só rural (usada na apresentação à CT-COB): some a escolha do tipo de usuário. Também liga com um arquivo `SOMENTE_RURAL.txt` na pasta do app. |
+
+### Variáveis do servidor e hospedagem (Streamlit / Docker)
+
+| Variável | Padrão | Efeito |
+| :--- | :--- | :--- |
+| `PORT` | `8501` | Porta exposta no host pelo Docker Compose. |
+| `STREAMLIT_SERVER_BASE_URL_PATH` | `/calculadora-siscob` | Subpath sob o qual a aplicação responde em produção. |
+| `STREAMLIT_SERVER_PORT` | `8501` | Porta interna em que o Streamlit escuta dentro do container. |
+| `STREAMLIT_SERVER_ADDRESS` | `0.0.0.0` | Endereço de bind do servidor. |
+| `STREAMLIT_SERVER_HEADLESS` | `true` | Executa o Streamlit em modo headless (sem tentar abrir navegador local). |
+| `STREAMLIT_SERVER_ENABLE_CORS` | `true` | Ativa proteção CORS do servidor Streamlit. |
+| `STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION` | `true` | Mantém proteção contra Cross-Site Request Forgery ativa. |
+| `STREAMLIT_BROWSER_GATHER_USAGE_STATS` | `false` | Desativa telemetria do Streamlit. |
+| `STREAMLIT_CLIENT_SHOW_ERROR_DETAILS` | `false` | Oculta stack traces detalhados na interface do usuário em produção. |
+| `STREAMLIT_CLIENT_TOOLBAR_MODE` | `minimal` | Oculta opções de desenvolvedor na barra superior do Streamlit. |
 
 ## Como rodar
 
+### Com Docker e Docker Compose (Recomendado / Produção)
+
+1. (Opcional) Crie um arquivo `.env` a partir do modelo `.env.example` caso deseje alterar variáveis:
+   ```bash
+   cp .env.example .env
+   ```
+2. Construa a imagem e suba o container em background:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Acesse a aplicação no navegador em:
+   - `http://localhost:8501/calculadora-siscob`
+   - Endpoint de verificação de saúde (healthcheck): `http://localhost:8501/calculadora-siscob/_stcore/health`
+
+4. Para acompanhar os logs ou encerrar o serviço:
+   ```bash
+   docker compose logs -f
+   docker compose down
+   ```
+
+#### Exemplo de configuração de Proxy Reverso (Nginx) para o subpath `/calculadora-siscob`
+
+Como o Streamlit utiliza WebSockets (`/_stcore/stream`), o proxy reverso em produção deve encaminhar os cabeçalhos de upgrade de conexão mantendo o subpath `/calculadora-siscob`:
+
+```nginx
+location /calculadora-siscob {
+    proxy_pass http://127.0.0.1:8501/calculadora-siscob;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 86400;
+}
+```
+
+### Localmente com Python (ambiente virtual)
+
 No terminal do VS Code, na pasta do projeto (o mesmo passo a passo de `Execução_python_simulador.docx`, com a instalação das bibliotecas):
 
+**Linux / macOS:**
 ```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+**Windows:**
+```powershell
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+Com a configuração padrão de `.streamlit/config.toml`, o endereço local também responderá em `http://localhost:8501/calculadora-siscob`.
 
 ## Manutenção anual
 

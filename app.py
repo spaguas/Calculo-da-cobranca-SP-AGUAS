@@ -110,7 +110,9 @@ def _limpar_campos(tipo, slug, rid):
 def _remover_linha(tipo, slug, rid):
     _limpar_campos(tipo, slug, rid)
     st.session_state.pop(_prefixo(tipo, slug, rid) + "nome", None)
-    st.session_state[f"linhas_{tipo}_{slug}"].remove(rid)
+    linhas = st.session_state.get(f"linhas_{tipo}_{slug}", [])
+    if rid in linhas:
+        linhas.remove(rid)
 
 
 def _adicionar_linha(tipo, slug):
@@ -192,7 +194,10 @@ st.html("""
     const raiz = document.documentElement;
     const portugues = () => { if (raiz.lang !== "pt-BR") raiz.lang = "pt-BR"; };
     portugues();
-    new MutationObserver(portugues).observe(raiz, { attributes: true, attributeFilter: ["lang"] });
+    if (!window.__spAguasLangObserver) {
+        window.__spAguasLangObserver = new MutationObserver(portugues);
+        window.__spAguasLangObserver.observe(raiz, { attributes: true, attributeFilter: ["lang"] });
+    }
 })();
 </script>
 """, unsafe_allow_javascript=True)

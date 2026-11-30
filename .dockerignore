@@ -1,0 +1,31 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Ambientes virtuais e cache Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Segredos e variáveis locais
+.env
+.streamlit/secrets.toml
+
+# Arquivos de documentação e editores
+README.md
+LICENSE
+*.docx
+~$*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
