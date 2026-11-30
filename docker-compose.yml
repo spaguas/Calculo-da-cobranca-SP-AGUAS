@@ -33,12 +33,10 @@ services:
       start_period: 15s
     networks:
       - siscob-net
-
 networks:
   siscob-net:
     driver: bridge
     ipam:
       config:
-        - subnet: ${DOCKER_NETWORK_SUBNET:-192.168.254.0/28}
-          gateway: ${DOCKER_NETWORK_GATEWAY:-192.168.254.1}
+        - subnet: ${DOCKER_NETWORK_SUBNET:-172.170.0.0/16}
 
