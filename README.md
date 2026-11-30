@@ -56,10 +56,8 @@ O sistema pode ser configurado por variáveis de ambiente (ou arquivo `.env`, co
 | Variável | Padrão | Efeito |
 | :--- | :--- | :--- |
 | `PORT` | `8501` | Porta exposta no host pelo Docker Compose. |
-<<<<<<< HEAD
-| `DOCKER_NETWORK_SUBNET` | `172.29.240.0/28` | Sub-rede CIDR dedicada da bridge Docker (`siscob-net`), evitando conflitos de rota com faixas corporativas/VPN (`10.0.0.0/8`). |
-=======
->>>>>>> b602567eeff51311ba2e38e05cc48ddb942274ad
+| `DOCKER_NETWORK_SUBNET` | `192.168.254.0/28` | Sub-rede CIDR dedicada da bridge Docker (`siscob-net`), fora das faixas `10.0.0.0/8` e `172.16.0.0/12` para evitar conflitos de rota. |
+| `DOCKER_NETWORK_GATEWAY` | `192.168.254.1` | Gateway da sub-rede dedicada `siscob-net`. |
 | `STREAMLIT_SERVER_BASE_URL_PATH` | `/calculadora-siscob` | Subpath sob o qual a aplicação responde em produção. |
 | `STREAMLIT_SERVER_PORT` | `8501` | Porta interna em que o Streamlit escuta dentro do container. |
 | `STREAMLIT_SERVER_ADDRESS` | `0.0.0.0` | Endereço de bind do servidor. |
